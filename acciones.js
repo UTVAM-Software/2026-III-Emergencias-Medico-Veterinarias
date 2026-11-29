@@ -9,6 +9,33 @@ async function encriptarID(idTexto) {
     return hashHex;
 }
 
+function mostrarAlertaCaptcha(mensaje) {
+    const alertaCaptcha = document.getElementById('alerta-captcha');
+    if (!alertaCaptcha) return;
+    alertaCaptcha.textContent = mensaje;
+    alertaCaptcha.classList.remove('oculto');
+    alertaCaptcha.style.display = 'block';
+}
+
+function ocultarAlertaCaptcha() {
+    const alertaCaptcha = document.getElementById('alerta-captcha');
+    if (!alertaCaptcha) return;
+    alertaCaptcha.textContent = '';
+    alertaCaptcha.classList.add('oculto');
+    alertaCaptcha.style.display = 'none';
+}
+
+function obtenerTokenTurnstile() {
+    const campoToken = document.querySelector('#form-login [name="cf-turnstile-response"]');
+    return campoToken ? campoToken.value.trim() : '';
+}
+
+function resetearTurnstile() {
+    if (window.turnstile && typeof window.turnstile.reset === 'function') {
+        window.turnstile.reset();
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const enlaceRegistro = document.getElementById('enlace-mostrar-registro');
     const enlaceLogin = document.getElementById('enlace-mostrar-login');
@@ -28,6 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             formRegistro.classList.add('oculto');
             formLogin.classList.remove('oculto');
+            ocultarAlertaCaptcha();
+            resetearTurnstile();
         });
     }
 
@@ -46,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const doctorLogueado = JSON.parse(localStorage.getItem('doctorLogueado'));
         if (doctorLogueado && inputMedicoTurno) {
             inputMedicoTurno.value = doctorLogueado.nombre;
-            inputMedicoTurno.readOnly = true; 
+            inputMedicoTurno.readOnly = true;
         }
     }
 
@@ -62,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function registrarDoctor(e) {
     e.preventDefault();
-    
+
     const idTexto = document.getElementById('reg-id').value.trim();
     const nombre = document.getElementById('reg-nombre').value.trim();
     const especialidad = document.getElementById('reg-especialidad').value.trim();
@@ -80,6 +109,8 @@ async function registrarDoctor(e) {
         document.getElementById('form-registro').reset();
         document.getElementById('form-registro').classList.add('oculto');
         document.getElementById('form-login').classList.remove('oculto');
+        ocultarAlertaCaptcha();
+        resetearTurnstile();
     } catch (error) {
         alert('Error al registrar: ' + error.message);
     }
@@ -90,6 +121,14 @@ async function gestionarIngreso(e) {
 
     const idTexto = document.getElementById('entrada-id').value.trim();
     const alertaError = document.getElementById('alerta-error');
+    if (alertaError) alertaError.style.display = 'none';
+    ocultarAlertaCaptcha();
+
+    const token = obtenerTokenTurnstile();
+    if (!token) {
+        mostrarAlertaCaptcha('Completa la verificación de Cloudflare Turnstile antes de iniciar sesión.');
+        return;
+    }
 
     try {
         const idHash = await encriptarID(idTexto);
@@ -101,7 +140,8 @@ async function gestionarIngreso(e) {
             .single();
 
         if (error || !data) {
-            alertaError.style.display = 'block';
+            resetearTurnstile();
+            if (alertaError) alertaError.style.display = 'block';
             return;
         }
 
@@ -109,7 +149,8 @@ async function gestionarIngreso(e) {
         window.location.href = 'menu.html';
     } catch (error) {
         console.error('Error en el ingreso:', error.message);
-        alertaError.style.display = 'block';
+        resetearTurnstile();
+        if (alertaError) alertaError.style.display = 'block';
     }
 }
 
@@ -169,13 +210,13 @@ async function registrarPaciente(e) {
     const raza = document.getElementById('raza').value;
     const edad = document.getElementById('edad').value;
     const cliente_id = document.getElementById('cliente_id').value;
-    
-    const { error } = await supabase.from('pacientes').insert([{ 
-        nombre_mascota, 
-        especie, 
-        raza, 
-        edad: edad ? parseInt(edad) : null, 
-        cliente_id: parseInt(cliente_id) 
+
+    const { error } = await supabase.from('pacientes').insert([{
+        nombre_mascota,
+        especie,
+        raza,
+        edad: edad ? parseInt(edad) : null,
+        cliente_id: parseInt(cliente_id)
     }]);
 
     if (error) alert('Error: ' + error.message);
@@ -209,12 +250,12 @@ async function registrarBitacora(e) {
     const paciente_id = document.getElementById('paciente_id').value;
     const motivo_consulta = document.getElementById('motivo_consulta').value;
     const doctorLogueado = JSON.parse(localStorage.getItem('doctorLogueado'));
-    
-    const { error } = await supabase.from('bitacoras_atencion').insert([{ 
-        paciente_id: parseInt(paciente_id), 
+
+    const { error } = await supabase.from('bitacoras_atencion').insert([{
+        paciente_id: parseInt(paciente_id),
         medico_id: doctorLogueado ? doctorLogueado.id : null,
-        motivo_consulta, 
-        fecha_registro: new Date().toISOString() 
+        motivo_consulta,
+        fecha_registro: new Date().toISOString()
     }]);
 
     if (error) alert('Error: ' + error.message);

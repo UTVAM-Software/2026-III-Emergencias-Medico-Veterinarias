@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acceso - Hospital Emergencias Médico Veterinarias</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="body-centrado">
 
@@ -17,6 +18,11 @@
             <div>
                 <label>ID de Doctor:</label>
                 <input type="password" id="entrada-id" placeholder="Ej. DOC-001" required>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <div class="cf-turnstile" data-sitekey="TU_SITE_KEY_AQUI" data-theme="dark"></div>
+                <p id="alerta-captcha" class="texto-alerta oculto"></p>
             </div>
 
             <p id="alerta-error" class="texto-alerta">ID de doctor no encontrado.</p>
